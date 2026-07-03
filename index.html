@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>नामांकन फॉर्म - राजकीय उत्क्रमित मध्य विद्यालय अमठा भुवन</title>
+
+<!-- PDF banane ke liye libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- Devanagari font (online mile to behtar shaping, offline bhi system font se chal jaayega) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+        background-color: #f4f7f6;
+        color: #222;
+        margin: 0;
+        padding: 12px;
+    }
+    .app-container {
+        max-width: 800px;
+        margin: 0 auto 40px auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    }
+    h2.main-title {
+        text-align: center;
+        color: #1a3c6e;
+        margin-bottom: 4px;
+        font-size: 19px;
+    }
+    p.sub-title {
+        text-align: center;
+        color: #666;
+        margin: 0 0 20px 0;
+        font-size: 13px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 5px;
+        font-size: 13.5px;
+        color: #1a3c6e;
+    }
+    .form-control {
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid #c7ccd1;
+        border-radius: 5px;
+        font-size: 14px;
+        font-family: inherit;
+        background: #fff;
+    }
+    select.form-control { background: #fff; }
+    .form-control:focus { outline: 2px solid #1a3c6e; border-color: #1a3c6e; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+    .section-heading {
+        background-color: #eef2f8;
+        color: #1a3c6e;
+        padding: 9px 12px;
+        margin: 26px 0 14px 0;
+        border-left: 4px solid #1a3c6e;
+        font-weight: 700;
+        font-size: 14.5px;
+        border-radius: 4px;
+    }
+    .section-heading.priority { background-color: #fff3d6; border-left-color: #b8860b; }
+    .hint { font-size: 11.5px; color: #888; margin-top: -8px; margin-bottom: 12px; }
+    .hint.important { color: #b8860b; font-weight: 600; }
+
+    .img-upload-box {
+        border: 2px dashed #1a3c6e;
+        padding: 14px;
+        text-align: center;
+        border-radius: 6px;
+        cursor: pointer;
+        position: relative;
+        background: #f8f9fb;
+    }
+    .img-upload-box input {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        opacity: 0; cursor: pointer;
+    }
+    .img-upload-box img { max-width: 110px; max-height: 135px; display: none; margin: 10px auto 0 auto; border-radius: 4px; border: 1px solid #ccc; }
+
+    .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; font-size: 14px; }
+    .checkbox-grid label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+    .checkbox-grid input { width: 17px; height: 17px; flex-shrink: 0; }
+
+    .same-addr-label { font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 8px; color: #1a3c6e; font-weight: 600; }
+
+    button.btn-submit {
+        display: block;
+        width: 100%;
+        padding: 15px;
+        background-color: #1a7a3d;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-size: 16.5px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 32px;
+    }
+    button.btn-submit:hover { background-color: #145c2e; }
+    button.btn-submit:disabled { background-color: #9aa5a1; cursor: wait; }
+
+    .status-msg { text-align: center; margin-top: 10px; font-size: 13px; color: #1a7a3d; font-weight: 600; min-height: 18px; }
+
+    /* ============ PDF / PRINT LAYOUT (screen par hidden) ============ */
+    #pdf-content {
+        position: fixed;
+        top: 0; left: -99999px;
+        z-index: -1;
+    }
+    .pdf-wrapper {
+        width: 210mm;
+        min-height: 297mm;
+        background: #fff;
+        color: #000;
+        padding: 7mm 10mm;
+        font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+        font-size: 11.5px;
+        line-height: 1.55;
+        letter-spacing: 0.1px;
+    }
+    .pdf-wrapper h1, .pdf-wrapper h2, .pdf-wrapper p { margin: 0; }
+    .pdf-wrapper table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+    .pdf-wrapper th, .pdf-wrapper td { border: 1px solid #000; padding: 4px 6px; text-align: left; vertical-align: top; line-height: 1.5; }
+    .pdf-wrapper .section-title { font-weight: 700; font-size: 12.5px; margin-top: 5px; margin-bottom: 4px; }
+    .pdf-wrapper .dotted-line { border-bottom: 1px dotted #000; display: inline-block; min-height: 13px; }
+    .pdf-wrapper .font-bold { font-weight: 700; }
+    .pdf-wrapper .text-center { text-align: center; }
+
+    /* Clean box-style sections (bhare-bhare table ki jagah) */
+    .pdf-box { border: 1px solid #000; padding: 6px 10px 7px 10px; margin-bottom: 5px; }
+    .pdf-box-title { font-weight: 700; font-size: 12px; margin: -6px -10px 6px -10px; padding: 4px 10px; border-bottom: 1px solid #000; }
+    .field-grid-2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 4px; }
+    .field-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 14px; row-gap: 4px; }
+    .field-line { font-size: 10.8px; line-height: 1.6; }
+    .field-line b { font-weight: 700; }
+
+    .pdf-logo { object-fit: contain; display: block; }
+    .pdf-logo-side { width: 60px; height: 60px; }
+    .pdf-logo-center { width: 190px; height: 46px; }
+    .pdf-student-photo { width: 2.8cm; height: 3.5cm; object-fit: cover; }
+
+    .chk { display: inline-block; width: 10px; height: 10px; border: 1px solid #000; text-align: center; line-height: 9px; font-size: 9px; margin-right: 5px; vertical-align: middle; }
+    .enc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 10.5px; line-height: 1.5; border: 1px solid #000; padding: 6px 8px; margin-bottom: 5px; }
+    .sign-line { text-align: right; font-size: 10.5px; margin: 4px 0; line-height: 1.5; }
+    .declare-box { border: 1px solid #000; padding: 6px 8px; font-size: 10.3px; line-height: 1.55; margin-bottom: 4px; }
+
+    @media (max-width: 640px) {
+        .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+
+<div class="app-container" id="input-form">
+    <h2 class="main-title">राजकीय उत्क्रमित मध्य विद्यालय अमठा भुवन</h2>
+    <p class="sub-title">उचकागांव, गोपालगंज, बिहार &nbsp;•&nbsp; नामांकन हेतु ऑनलाइन घोषणा प्रपत्र<br>सभी विवरण भरें, फिर नीचे बटन दबाकर PDF डाउनलोड करें</p>
+
+    <div class="grid-2">
+        <div class="form-group">
+            <label>नामांकन सं. (Admission No.)</label>
+            <input type="text" id="in_adm_no" class="form-control" placeholder="कार्यालय उपयोग हेतु - खाली छोड़ सकते हैं">
+        </div>
+        <div class="form-group">
+            <label>दिनांक (Date)</label>
+            <input type="date" id="in_date" class="form-control">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>वर्ग जिसमें प्रवेश चाहिए (Admission Class) *</label>
+        <select id="in_class" class="form-control" required>
+            <option value="">चुनें</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>छात्र/छात्रा का फोटो अपलोड करें</label>
+        <div class="img-upload-box">
+            <span style="font-weight: 700; color: #1a3c6e;">टैप करके पासपोर्ट साइज फोटो चुनें</span>
+            <input type="file" accept="image/*" onchange="previewStudentPhoto(this)">
+            <img id="ui_prev_photo">
+        </div>
+    </div>
+
+    <!-- ============ AADHAAR / ID SECTION - पहले भरें ताकि नाम अपने-आप भर जाए ============ -->
+    <div class="section-heading priority">पहचान विवरण (आधार एवं अन्य ID) — पहले यह भरें</div>
+    <p class="hint important">टिप: यहाँ नाम भरते ही नीचे "व्यक्तिगत विवरण" में छात्र/पिता/माता का नाम अपने-आप भर जाएगा। दोबारा टाइप करने की ज़रूरत नहीं।</p>
+
+    <b style="color:#1a3c6e; font-size:13.5px;">छात्र/छात्रा का आधार</b>
+    <div class="grid-3" style="margin-top:8px;">
+        <div class="form-group"><label>आधार संख्या (12 अंक)</label><input type="text" id="in_s_aadhaar" class="form-control" maxlength="14" inputmode="numeric" placeholder="XXXX XXXX XXXX" oninput="formatAadhaar(event)"></div>
+        <div class="form-group"><label>आधार अनुसार नाम (हिंदी)</label><input type="text" id="in_s_aadhaar_hi" class="form-control"></div>
+        <div class="form-group"><label>Aadhaar Name (English)</label><input type="text" id="in_s_aadhaar_en" class="form-control eng-upper"></div>
+    </div>
+
+    <b style="color:#1a3c6e; font-size:13.5px;">पिता का आधार</b>
+    <div class="grid-3" style="margin-top:8px;">
+        <div class="form-group"><label>आधार संख्या (12 अंक)</label><input type="text" id="in_f_aadhaar" class="form-control" maxlength="14" inputmode="numeric" placeholder="XXXX XXXX XXXX" oninput="formatAadhaar(event)"></div>
+        <div class="form-group"><label>आधार अनुसार नाम (हिंदी)</label><input type="text" id="in_f_aadhaar_hi" class="form-control"></div>
+        <div class="form-group"><label>Aadhaar Name (English)</label><input type="text" id="in_f_aadhaar_en" class="form-control eng-upper"></div>
+    </div>
+
+    <b style="color:#1a3c6e; font-size:13.5px;">माता का आधार</b>
+    <div class="grid-3" style="margin-top:8px;">
+        <div class="form-group"><label>आधार संख्या (12 अंक)</label><input type="text" id="in_m_aadhaar" class="form-control" maxlength="14" inputmode="numeric" placeholder="XXXX XXXX XXXX" oninput="formatAadhaar(event)"></div>
+        <div class="form-group"><label>आधार अनुसार नाम (हिंदी)</label><input type="text" id="in_m_aadhaar_hi" class="form-control"></div>
+        <div class="form-group"><label>Aadhaar Name (English)</label><input type="text" id="in_m_aadhaar_en" class="form-control eng-upper"></div>
+    </div>
+
+    <div class="grid-2">
+        <div class="form-group"><label>PEN No.</label><input type="text" id="in_pen" class="form-control"></div>
+        <div class="form-group"><label>Eshikshakosh ID</label><input type="text" id="in_eshiksha" class="form-control"></div>
+    </div>
+
+    <!-- ============ SECTION 1: PERSONAL DETAILS ============ -->
+    <div class="section-heading">1. व्यक्तिगत एवं पारिवारिक विवरण</div>
+    <div class="grid-2">
+        <div class="form-group"><label>छात्र/छात्रा का नाम (हिंदी) *</label><input type="text" id="in_name_hi" class="form-control" required></div>
+        <div class="form-group"><label>Student Name (English)</label><input type="text" id="in_name_en" class="form-control eng-upper"></div>
+        <div class="form-group"><label>पिता का नाम (हिंदी) *</label><input type="text" id="in_fname_hi" class="form-control" required></div>
+        <div class="form-group"><label>Father's Name (English)</label><input type="text" id="in_fname_en" class="form-control eng-upper"></div>
+        <div class="form-group"><label>माता का नाम (हिंदी)</label><input type="text" id="in_mname_hi" class="form-control"></div>
+        <div class="form-group"><label>Mother's Name (English)</label><input type="text" id="in_mname_en" class="form-control eng-upper"></div>
+    </div>
+
+    <div class="grid-4">
+        <div class="form-group">
+            <label>लिंग (Gender)</label>
+            <select id="in_gender" class="form-control">
+                <option value="">चुनें</option>
+                <option value="पुरुष">पुरुष (Male)</option>
+                <option value="महिला">महिला (Female)</option>
+                <option value="अन्य">अन्य (Other)</option>
+            </select>
+        </div>
+        <div class="form-group"><label>जन्म तिथि (DOB)</label><input type="date" id="in_dob" class="form-control"></div>
+        <div class="form-group"><label>Blood Group</label><input type="text" id="in_blood" class="form-control eng-upper" placeholder="जैसे: B+"></div>
+        <div class="form-group">
+            <label>धर्म (Religion)</label>
+            <select id="in_religion" class="form-control">
+                <option value="">चुनें</option>
+                <option value="हिन्दू">हिन्दू</option>
+                <option value="इस्लाम">इस्लाम</option>
+                <option value="ईसाई">ईसाई</option>
+                <option value="सिख">सिख</option>
+                <option value="बौद्ध">बौद्ध</option>
+                <option value="जैन">जैन</option>
+                <option value="पारसी">पारसी</option>
+                <option value="यहूदी">यहूदी</option>
+                <option value="अन्य">अन्य</option>
+            </select>
+        </div>
+    </div>
+    <div class="grid-3">
+        <div class="form-group">
+            <label>कोटि (Category)</label>
+            <select id="in_category" class="form-control">
+                <option value="">चुनें</option>
+                <option value="सामान्य">सामान्य (General)</option>
+                <option value="पिछड़ा वर्ग">पिछड़ा वर्ग (BC)</option>
+                <option value="अत्यंत पिछड़ा वर्ग">अत्यंत पिछड़ा वर्ग (EBC)</option>
+                <option value="अनुसूचित जाति">अनुसूचित जाति (SC)</option>
+                <option value="अनुसूचित जनजाति">अनुसूचित जनजाति (ST)</option>
+                <option value="अन्य">अन्य (Other)</option>
+            </select>
+        </div>
+        <div class="form-group"><label>लंबाई (CM)</label><input type="number" id="in_height" class="form-control"></div>
+        <div class="form-group"><label>वजन (KG)</label><input type="number" id="in_weight" class="form-control"></div>
+    </div>
+    <div class="grid-3">
+        <div class="form-group"><label>पिता का व्यवसाय</label><input type="text" id="in_focc" class="form-control"></div>
+        <div class="form-group"><label>माता का व्यवसाय</label><input type="text" id="in_mocc" class="form-control"></div>
+        <div class="form-group">
+            <label>बी.पी.एल. (BPL)</label>
+            <select id="in_bpl" class="form-control"><option value="">चुनें</option><option value="हाँ">हाँ</option><option value="नहीं">नहीं</option></select>
+        </div>
+    </div>
+    <div class="grid-3">
+        <div class="form-group"><label>पिता की शिक्षा</label><input type="text" id="in_fedu" class="form-control"></div>
+        <div class="form-group"><label>माता की शिक्षा</label><input type="text" id="in_medu" class="form-control"></div>
+        <div class="form-group"><label>मोबाईल नंबर</label><input type="tel" id="in_mobile" class="form-control" maxlength="10"></div>
+    </div>
+
+    <div class="section-heading">2. संपर्क एवं पता विवरण</div>
+    <div class="grid-2">
+        <div>
+            <b style="color:#1a3c6e;">वर्तमान पता (Current Address)</b>
+            <div class="form-group" style="margin-top:8px;"><input type="text" id="in_c_vill" class="form-control" placeholder="ग्राम"></div>
+            <div class="form-group"><input type="text" id="in_c_po" class="form-control" placeholder="पोस्ट"></div>
+            <div class="grid-3">
+                <input type="text" id="in_c_block" class="form-control" placeholder="अंचल">
+                <input type="text" id="in_c_dist" class="form-control" placeholder="जिला">
+                <input type="text" id="in_c_pin" class="form-control" placeholder="पिन" maxlength="6">
+            </div>
+        </div>
+        <div>
+            <label class="same-addr-label"><input type="checkbox" id="copy_address" onchange="copyAddress()" style="width:15px;height:15px;"> स्थायी पता वर्तमान जैसा ही है</label>
+            <b style="color:#1a3c6e; display:block; margin-bottom:8px;">स्थायी पता (Permanent Address)</b>
+            <div class="form-group"><input type="text" id="in_p_vill" class="form-control" placeholder="ग्राम"></div>
+            <div class="form-group"><input type="text" id="in_p_po" class="form-control" placeholder="पोस्ट"></div>
+            <div class="grid-3">
+                <input type="text" id="in_p_block" class="form-control" placeholder="अंचल">
+                <input type="text" id="in_p_dist" class="form-control" placeholder="जिला">
+                <input type="text" id="in_p_pin" class="form-control" placeholder="पिन" maxlength="6">
+            </div>
+        </div>
+    </div>
+
+    <div class="section-heading">3. पूर्व विद्यालय एवं बैंक विवरण</div>
+    <div class="grid-2">
+        <div class="form-group"><label>पूर्व विद्यालय का नाम</label><input type="text" id="in_prev_school" class="form-control"></div>
+        <div class="form-group"><label>यू-डायस (U-DISE) कोड</label><input type="text" id="in_udise" class="form-control"></div>
+    </div>
+    <div class="grid-4">
+        <div class="form-group"><label>TC संख्या</label><input type="text" id="in_tc_no" class="form-control"></div>
+        <div class="form-group"><label>तिथि (TC Date)</label><input type="date" id="in_tc_date" class="form-control"></div>
+        <div class="form-group"><label>अंतिम कक्षा %</label><input type="text" id="in_marks" class="form-control"></div>
+        <div class="form-group"><label>ग्रेड</label><input type="text" id="in_grade" class="form-control eng-upper"></div>
+    </div>
+    <div class="grid-2">
+        <div class="form-group"><label>बैंक का नाम और पता</label><input type="text" id="in_bank_name" class="form-control"></div>
+        <div class="form-group"><label>खाताधारी का नाम</label><input type="text" id="in_acc_holder" class="form-control"></div>
+        <div class="form-group"><label>खाता संख्या</label><input type="text" id="in_acc_no" class="form-control"></div>
+        <div class="form-group"><label>IFSC CODE</label><input type="text" id="in_ifsc" class="form-control eng-upper"></div>
+    </div>
+
+    <div class="section-heading">4. संलग्न दस्तावेज़ (कृपया टिक करें)</div>
+    <div class="checkbox-grid">
+        <label><input type="checkbox" id="enc_1"> आधार कार्ड (विद्यार्थी का)</label>
+        <label><input type="checkbox" id="enc_2"> पासबुक (बच्चे का / माता-पिता का)</label>
+        <label><input type="checkbox" id="enc_3"> आधार कार्ड (माता का)</label>
+        <label><input type="checkbox" id="enc_4"> ट्रांसफर सर्टिफिकेट (TC)</label>
+        <label><input type="checkbox" id="enc_5"> आधार कार्ड (पिता का)</label>
+        <label><input type="checkbox" id="enc_6"> 2 पासपोर्ट साइज फोटो</label>
+        <label><input type="checkbox" id="enc_7"> आपार कंसेंट फॉर्म (APAAR)</label>
+    </div>
+
+    <button class="btn-submit" id="submitBtn" onclick="generatePDF()">Submit &amp; PDF डाउनलोड करें</button>
+    <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<!-- ============ HIDDEN PRINT LAYOUT (PDF isi se banti hai - form ke original order me) ============ -->
+<div id="pdf-content">
+<div class="pdf-wrapper" id="print-area">
+
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <img id="out_logo_left" src="logo-left.png" class="pdf-logo pdf-logo-side" onerror="this.style.visibility='hidden'">
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; padding:0 6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:2px;">
+                <div style="font-size:10.5px;"><b>नामांकन सं.:</b> <span class="dotted-line" style="width:65px; text-align:center;" id="out_adm_no"></span></div>
+                <img id="out_logo_center" src="logo-center.png" class="pdf-logo pdf-logo-center" onerror="this.style.visibility='hidden'">
+                <div style="font-size:10.5px;"><b>दिनांक:</b> <span class="dotted-line" style="width:65px; text-align:center;" id="out_date"></span></div>
+            </div>
+            <h1 style="font-size:17px; letter-spacing:0.2px;">राजकीय उत्क्रमित मध्य विद्यालय अमठा भुवन</h1>
+            <p style="font-size:12px; margin:1px 0;">उचकागांव, गोपालगंज, बिहार</p>
+            <h2 style="font-size:13.5px; margin-top:2px; text-decoration:underline;">नामांकन हेतु घोषणा प्रपत्र</h2>
+        </div>
+        <img id="out_logo_right" src="logo-right.png" class="pdf-logo pdf-logo-side" onerror="this.style.visibility='hidden'">
+    </div>
+    <hr style="border:0.5px solid #000; margin:3px 0 4px 0;">
+
+    <!-- Application to + photo -->
+    <div style="display:flex; justify-content:space-between; margin-bottom:4px; align-items:flex-start;">
+        <div style="line-height:1.2; font-size:11px; padding-top:2px;">
+            <b>सेवा में,</b><br>श्रीमान प्रधानाध्यापक महोदय<br>राजकीय उत्क्रमित मध्य विद्यालय अमठा भुवन<br>उचकागांव गोपालगंज<br><br>
+            <b>महोदय,</b><br>मैं आपके विद्यालय में वर्ग <b><span class="dotted-line" style="width:55px; text-align:center;" id="out_class"></span></b> में प्रवेश पाना चाहता/चाहती हूँ।<br>मेरा पूर्ण विवरण निम्न प्रकार है:
+        </div>
+        <div style="width:2.8cm; height:3.5cm; border:1px solid #000; display:flex; align-items:center; justify-content:center; text-align:center; color:#555; flex-shrink:0; margin-left:8px;">
+            <img id="out_photo" class="pdf-student-photo" style="display:none;">
+            <span id="photo_placeholder" style="font-size:10px; font-weight:700;">छात्र का<br>पासपोर्ट साइज<br>फोटो</span>
+        </div>
+    </div>
+
+    <!-- Section 1: Personal Details -->
+    <div class="pdf-box">
+        <div class="pdf-box-title">1. व्यक्तिगत एवं पारिवारिक विवरण</div>
+        <div class="field-grid-2">
+            <div class="field-line"><b>छात्र/छात्रा का नाम (हिंदी):</b> <span id="out_name_hi"></span></div>
+            <div class="field-line"><b>STUDENT NAME (Eng):</b> <span id="out_name_en"></span></div>
+            <div class="field-line"><b>पिता का नाम (हिंदी):</b> <span id="out_fname_hi"></span></div>
+            <div class="field-line"><b>FATHER NAME (Eng):</b> <span id="out_fname_en"></span></div>
+            <div class="field-line"><b>माता का नाम (हिंदी):</b> <span id="out_mname_hi"></span></div>
+            <div class="field-line"><b>MOTHER NAME (Eng):</b> <span id="out_mname_en"></span></div>
+        </div>
+        <hr style="border:none; border-top:1px dashed #999; margin:5px 0;">
+        <div class="field-grid-3">
+            <div class="field-line"><b>लिंग:</b> <span id="out_gender"></span></div>
+            <div class="field-line"><b>जन्म तिथि:</b> <span id="out_dob"></span></div>
+            <div class="field-line"><b>Blood Group:</b> <span id="out_blood"></span></div>
+            <div class="field-line"><b>धर्म:</b> <span id="out_religion"></span></div>
+            <div class="field-line"><b>कोटि:</b> <span id="out_category"></span></div>
+            <div class="field-line"><b>बी.पी.एल.:</b> <span id="out_bpl"></span></div>
+            <div class="field-line"><b>लंबाई (CM):</b> <span id="out_height"></span></div>
+            <div class="field-line"><b>वजन (KG):</b> <span id="out_weight"></span></div>
+            <div class="field-line"><b>मोबाईल:</b> <span id="out_mobile"></span></div>
+            <div class="field-line"><b>पिता का व्यवसाय:</b> <span id="out_focc"></span></div>
+            <div class="field-line"><b>माता का व्यवसाय:</b> <span id="out_mocc"></span></div>
+            <div class="field-line"></div>
+            <div class="field-line"><b>पिता की शिक्षा:</b> <span id="out_fedu"></span></div>
+            <div class="field-line"><b>माता की शिक्षा:</b> <span id="out_medu"></span></div>
+            <div class="field-line"></div>
+        </div>
+    </div>
+
+    <!-- Section 2: Aadhaar / ID -->
+    <div class="pdf-box">
+        <div class="pdf-box-title">2. पहचान विवरण (आधार एवं अन्य ID)</div>
+        <table style="margin-bottom:5px;">
+            <tr>
+                <td style="width:45px; text-align:center;"><b>विवरण</b></td>
+                <td style="width:130px; text-align:center;"><b>आधार संख्या</b></td>
+                <td style="text-align:center;"><b>आधार अनुसार नाम (हिंदी)</b></td>
+                <td style="text-align:center;"><b>Name as per Aadhaar (Eng)</b></td>
+            </tr>
+            <tr><td class="font-bold text-center">छात्र</td><td id="out_s_aadhaar" class="text-center"></td><td id="out_s_aadhaar_hi"></td><td id="out_s_aadhaar_en"></td></tr>
+            <tr><td class="font-bold text-center">पिता</td><td id="out_f_aadhaar" class="text-center"></td><td id="out_f_aadhaar_hi"></td><td id="out_f_aadhaar_en"></td></tr>
+            <tr><td class="font-bold text-center">माता</td><td id="out_m_aadhaar" class="text-center"></td><td id="out_m_aadhaar_hi"></td><td id="out_m_aadhaar_en"></td></tr>
+        </table>
+        <div class="field-grid-2">
+            <div class="field-line"><b>PEN No.:</b> <span id="out_pen"></span></div>
+            <div class="field-line"><b>Eshikshakosh ID:</b> <span id="out_eshiksha"></span></div>
+        </div>
+    </div>
+
+    <!-- Section 3: Address -->
+    <div class="pdf-box">
+        <div class="pdf-box-title">3. संपर्क एवं पता विवरण</div>
+        <div class="field-grid-2">
+            <div class="field-line">
+                <b>वर्तमान पता:</b><br>
+                ग्राम: <span id="out_c_vill"></span> &nbsp; पोस्ट: <span id="out_c_po"></span><br>
+                अंचल: <span id="out_c_block"></span> &nbsp; जिला: <span id="out_c_dist"></span> &nbsp; पिन: <span id="out_c_pin"></span>
+            </div>
+            <div class="field-line">
+                <b>स्थायी पता:</b><br>
+                ग्राम: <span id="out_p_vill"></span> &nbsp; पोस्ट: <span id="out_p_po"></span><br>
+                अंचल: <span id="out_p_block"></span> &nbsp; जिला: <span id="out_p_dist"></span> &nbsp; पिन: <span id="out_p_pin"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Previous School -->
+    <div class="pdf-box">
+        <div class="pdf-box-title">4. पूर्व विद्यालय विवरण</div>
+        <div class="field-grid-2">
+            <div class="field-line"><b>पूर्व विद्यालय का नाम:</b> <span id="out_prev_school"></span></div>
+            <div class="field-line"><b>यू-डायस (U-DISE) कोड:</b> <span id="out_udise"></span></div>
+        </div>
+        <div class="field-grid-3" style="margin-top:4px;">
+            <div class="field-line"><b>TC संख्या:</b> <span id="out_tc_no"></span></div>
+            <div class="field-line"><b>TC तिथि:</b> <span id="out_tc_date"></span></div>
+            <div class="field-line"><b>अंतिम कक्षा %:</b> <span id="out_marks"></span></div>
+        </div>
+        <div class="field-line" style="margin-top:2px;"><b>ग्रेड:</b> <span id="out_grade"></span></div>
+    </div>
+
+    <!-- Section 5: Bank Details -->
+    <div class="pdf-box">
+        <div class="pdf-box-title">5. बैंक विवरण</div>
+        <div class="field-grid-2">
+            <div class="field-line"><b>बैंक का नाम व पता:</b> <span id="out_bank_name"></span></div>
+            <div class="field-line"><b>खाताधारी का नाम:</b> <span id="out_acc_holder"></span></div>
+            <div class="field-line"><b>खाता संख्या:</b> <span id="out_acc_no"></span></div>
+            <div class="field-line"><b>IFSC CODE:</b> <span id="out_ifsc"></span></div>
+        </div>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="section-title">6. संलग्न दस्तावेज़ (कृपया टिक ✓ करें)</div>
+    <div class="enc-grid">
+        <div><span class="chk" id="chk_1"></span>आधार कार्ड (विद्यार्थी का)</div>
+        <div><span class="chk" id="chk_2"></span>पासबुक (बच्चे का, नहीं होने की स्थिति में माता या पिता का)</div>
+        <div><span class="chk" id="chk_3"></span>आधार कार्ड (माता का)</div>
+        <div><span class="chk" id="chk_4"></span>ट्रांसफर सर्टिफिकेट (TC)</div>
+        <div><span class="chk" id="chk_5"></span>आधार कार्ड (पिता का)</div>
+        <div><span class="chk" id="chk_6"></span>2 पासपोर्ट साइज फोटो</div>
+        <div><span class="chk" id="chk_7"></span>आपार कंसेंट फॉर्म (APAAR Consent Form)</div>
+    </div>
+
+    <!-- Section 7 -->
+    <div class="section-title" style="margin-bottom:2px;">7. घोषणा एवं ई-शिक्षाकोश आधार सहमति</div>
+    <div class="declare-box">
+        <b>विद्यालय की शर्तें:</b> 1. मैं घोषणा करता/करती हूँ कि उपरोक्त सभी विवरण सत्य हैं। 2. विद्यार्थी विद्यालय व सरकारी मानक के अनुसार उपस्थित रहेगा। 3. 75% से कम उपस्थिति होने पर नामांकन रद्द या परीक्षा से रोका जा सकता है। 4. विद्यार्थी विद्यालय के अनुशासन और सभी नियमों को मानता है तथा पूर्ण पालन करेगा। 5. विद्यार्थी का नामांकन अन्यत्र कहीं नहीं है।
+    </div>
+    <div class="sign-line">छात्र/छात्रा का हस्ताक्षर एवं तिथि: <span class="dotted-line" style="width:140px;"></span></div>
+
+    <div class="declare-box">
+        <b>आधार सहमति (Aadhaar Consent):</b><br>
+        <span class="chk" style="width:9px;height:9px;">✓</span> छात्र/छात्रा: मैं पहचान सत्यापन एवं शिक्षा विभाग, बिहार सरकार की विभिन्न लाभुक योजनाओं के प्रत्यक्ष लाभ हस्तांतरण के लिए ई-शिक्षाकोश पोर्टल में अपने आधार नंबर के उपयोग के लिए सहमति देता/देती हूँ।<br>
+        <span class="chk" style="width:9px;height:9px;">✓</span> माता/पिता: मैं पहचान सत्यापन एवं शिक्षा विभाग, बिहार सरकार की विभिन्न लाभुक योजनाओं के प्रत्यक्ष लाभ हस्तांतरण के लिए ई-शिक्षाकोश पोर्टल में अपने बच्चे के आधार नंबर के उपयोग के लिए सहमति देता/देती हूँ।
+    </div>
+    <div class="sign-line">माता/पिता का हस्ताक्षर एवं तिथि: <span class="dotted-line" style="width:140px;"></span></div>
+
+    <table style="margin-top:6px;">
+        <tr>
+            <td style="width:65%;">कार्यालय उपयोग हेतु (टिप्पणी/अन्य): <span class="dotted-line" style="width:150px;"></span></td>
+            <td style="width:35%; text-align:center;">प्रधानाध्यापक का हस्ताक्षर<br><br></td>
+        </tr>
+    </table>
+
+</div>
+</div>
+
+<script>
+let studentPhotoData = null;
+
+function previewStudentPhoto(input) {
+    if (!input.files || !input.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        studentPhotoData = e.target.result;
+        const prev = document.getElementById('ui_prev_photo');
+        prev.src = studentPhotoData;
+        prev.style.display = 'block';
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+
+function copyAddress() {
+    const checked = document.getElementById('copy_address').checked;
+    const pairs = [['in_c_vill','in_p_vill'],['in_c_po','in_p_po'],['in_c_block','in_p_block'],['in_c_dist','in_p_dist'],['in_c_pin','in_p_pin']];
+    pairs.forEach(([src, dest]) => {
+        const destEl = document.getElementById(dest);
+        if (checked) {
+            destEl.value = document.getElementById(src).value;
+            destEl.disabled = true;
+        } else {
+            destEl.disabled = false;
+        }
+    });
+}
+
+// ---- Aadhaar number ko 4-4 ank ke baad space ----
+function formatAadhaar(e) {
+    const el = e.target;
+    const pos = el.value.length;
+    const digits = el.value.replace(/\D/g, '').slice(0, 12);
+    const formatted = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    el.value = formatted;
+}
+
+// ---- English fields auto-capital ----
+function forceUppercase(e) {
+    const el = e.target;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    el.value = el.value.toUpperCase();
+    if (start !== null) { el.setSelectionRange(start, end); }
+}
+
+// ---- Aadhaar naam se personal-details naam auto-sync ----
+const autoFilledTargets = new Set();
+function setupAutoSync(sourceId, targetId, isEnglish) {
+    const source = document.getElementById(sourceId);
+    const target = document.getElementById(targetId);
+    autoFilledTargets.add(targetId);
+    source.addEventListener('input', () => {
+        if (autoFilledTargets.has(targetId)) {
+            target.value = isEnglish ? source.value.toUpperCase() : source.value;
+        }
+    });
+    target.addEventListener('input', () => {
+        autoFilledTargets.delete(targetId);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.eng-upper').forEach(el => el.addEventListener('input', forceUppercase));
+
+    setupAutoSync('in_s_aadhaar_hi', 'in_name_hi', false);
+    setupAutoSync('in_s_aadhaar_en', 'in_name_en', true);
+    setupAutoSync('in_f_aadhaar_hi', 'in_fname_hi', false);
+    setupAutoSync('in_f_aadhaar_en', 'in_fname_en', true);
+    setupAutoSync('in_m_aadhaar_hi', 'in_mname_hi', false);
+    setupAutoSync('in_m_aadhaar_en', 'in_mname_en', true);
+});
+
+function val(id) {
+    const el = document.getElementById(id);
+    return el ? (el.value || '') : '';
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr;
+    return parts[2] + '/' + parts[1] + '/' + parts[0];
+}
+
+function fillOutput() {
+    document.getElementById('out_adm_no').textContent = val('in_adm_no');
+    document.getElementById('out_date').textContent = formatDate(val('in_date'));
+    document.getElementById('out_class').textContent = val('in_class');
+
+    document.getElementById('out_name_hi').textContent = val('in_name_hi');
+    document.getElementById('out_name_en').textContent = val('in_name_en');
+    document.getElementById('out_fname_hi').textContent = val('in_fname_hi');
+    document.getElementById('out_fname_en').textContent = val('in_fname_en');
+    document.getElementById('out_mname_hi').textContent = val('in_mname_hi');
+    document.getElementById('out_mname_en').textContent = val('in_mname_en');
+
+    document.getElementById('out_gender').textContent = val('in_gender');
+    document.getElementById('out_dob').textContent = formatDate(val('in_dob'));
+    document.getElementById('out_blood').textContent = val('in_blood');
+    document.getElementById('out_religion').textContent = val('in_religion');
+    document.getElementById('out_category').textContent = val('in_category');
+    document.getElementById('out_height').textContent = val('in_height');
+    document.getElementById('out_weight').textContent = val('in_weight');
+    document.getElementById('out_focc').textContent = val('in_focc');
+    document.getElementById('out_mocc').textContent = val('in_mocc');
+    document.getElementById('out_bpl').textContent = val('in_bpl');
+    document.getElementById('out_fedu').textContent = val('in_fedu');
+    document.getElementById('out_medu').textContent = val('in_medu');
+    document.getElementById('out_mobile').textContent = val('in_mobile');
+
+    document.getElementById('out_s_aadhaar').textContent = val('in_s_aadhaar');
+    document.getElementById('out_s_aadhaar_hi').textContent = val('in_s_aadhaar_hi');
+    document.getElementById('out_s_aadhaar_en').textContent = val('in_s_aadhaar_en');
+    document.getElementById('out_f_aadhaar').textContent = val('in_f_aadhaar');
+    document.getElementById('out_f_aadhaar_hi').textContent = val('in_f_aadhaar_hi');
+    document.getElementById('out_f_aadhaar_en').textContent = val('in_f_aadhaar_en');
+    document.getElementById('out_m_aadhaar').textContent = val('in_m_aadhaar');
+    document.getElementById('out_m_aadhaar_hi').textContent = val('in_m_aadhaar_hi');
+    document.getElementById('out_m_aadhaar_en').textContent = val('in_m_aadhaar_en');
+    document.getElementById('out_pen').textContent = val('in_pen');
+    document.getElementById('out_eshiksha').textContent = val('in_eshiksha');
+
+    document.getElementById('out_c_vill').textContent = val('in_c_vill');
+    document.getElementById('out_c_po').textContent = val('in_c_po');
+    document.getElementById('out_c_block').textContent = val('in_c_block');
+    document.getElementById('out_c_dist').textContent = val('in_c_dist');
+    document.getElementById('out_c_pin').textContent = val('in_c_pin');
+    document.getElementById('out_p_vill').textContent = val('in_p_vill');
+    document.getElementById('out_p_po').textContent = val('in_p_po');
+    document.getElementById('out_p_block').textContent = val('in_p_block');
+    document.getElementById('out_p_dist').textContent = val('in_p_dist');
+    document.getElementById('out_p_pin').textContent = val('in_p_pin');
+
+    document.getElementById('out_prev_school').textContent = val('in_prev_school');
+    document.getElementById('out_udise').textContent = val('in_udise');
+    document.getElementById('out_tc_no').textContent = val('in_tc_no');
+    document.getElementById('out_tc_date').textContent = formatDate(val('in_tc_date'));
+    document.getElementById('out_marks').textContent = val('in_marks');
+    document.getElementById('out_grade').textContent = val('in_grade');
+    document.getElementById('out_bank_name').textContent = val('in_bank_name');
+    document.getElementById('out_acc_holder').textContent = val('in_acc_holder');
+    document.getElementById('out_acc_no').textContent = val('in_acc_no');
+    document.getElementById('out_ifsc').textContent = val('in_ifsc');
+
+    for (let i = 1; i <= 7; i++) {
+        const isChecked = document.getElementById('enc_' + i).checked;
+        document.getElementById('chk_' + i).textContent = isChecked ? '✓' : '';
+    }
+
+    const photoImg = document.getElementById('out_photo');
+    const placeholder = document.getElementById('photo_placeholder');
+    if (studentPhotoData) {
+        photoImg.src = studentPhotoData;
+        photoImg.style.display = 'block';
+        placeholder.style.display = 'none';
+    } else {
+        photoImg.style.display = 'none';
+        placeholder.style.display = 'block';
+    }
+}
+
+async function generatePDF() {
+    const nameHi = val('in_name_hi').trim();
+    const fnameHi = val('in_fname_hi').trim();
+    const cls = val('in_class').trim();
+    if (!nameHi || !fnameHi || !cls) {
+        alert('कृपया छात्र/छात्रा का नाम, पिता का नाम और वर्ग अवश्य भरें।');
+        return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    btn.disabled = true;
+    btn.textContent = 'PDF तैयार हो रहा है...';
+    statusMsg.textContent = '';
+
+    fillOutput();
+
+    // Font poori tarah load hone ka wait (overlapping letters ki asli wajah yahi hoti hai)
+    try {
+        await document.fonts.load('700 16px "Noto Sans Devanagari"');
+        await document.fonts.load('400 16px "Noto Sans Devanagari"');
+        await document.fonts.ready;
+    } catch (e) { /* fallback timeout niche hai */ }
+    await new Promise(resolve => setTimeout(resolve, 350));
+
+    const element = document.getElementById('print-area');
+
+    try {
+        const canvas = await html2canvas(element, {
+            scale: 3,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff'
+        });
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageWidth = 210;
+        const pageHeight = 297;
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.97);
+        let imgWidth = pageWidth;
+        let imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        // Agar content ऊंचाई me A4 se bada ho jaaye to poori tarah 1 page me fit karo
+        if (imgHeight > pageHeight) {
+            imgHeight = pageHeight;
+            imgWidth = (canvas.width * imgHeight) / canvas.height;
+        }
+
+        const x = (pageWidth - imgWidth) / 2;
+        const y = (pageHeight - imgHeight) / 2 > 0 ? (pageHeight - imgHeight) / 2 : 0;
+
+        pdf.addImage(imgData, 'JPEG', x, y, imgWidth, imgHeight);
+
+        const safeName = nameHi.replace(/[^\u0900-\u097Fa-zA-Z0-9]/g, '_') || 'Student';
+        pdf.save('Admission_Form_' + safeName + '.pdf');
+
+        statusMsg.textContent = '✓ PDF सफलतापूर्वक डाउनलोड हो गया।';
+    } catch (err) {
+        console.error(err);
+        statusMsg.style.color = '#b00020';
+        statusMsg.textContent = 'PDF बनाने में समस्या हुई। कृपया पुनः प्रयास करें।';
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit & PDF डाउनलोड करें';
+    }
+}
+</script>
+
+</body>
+</html>
